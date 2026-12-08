@@ -13,22 +13,76 @@
 </head>
 <body>
 <h3 id="title">正在打开 Multica App…</h3>
-<p>没有反应？<a id="web" href="#">改用网页版打开</a></p>
-<p class="hint">没装 Multica App 的话，3 秒后会自动转到网页版。</p>
+<p id="manual">没有反应？<a id="web" href="https://multica.ai/">改用网页版打开</a></p>
+<p id="hint" class="hint">没装 Multica App 的话，稍后会自动转到网页版。</p>
+<noscript><p>这个页面需要 JavaScript。请直接打开 <a href="https://multica.ai/">multica.ai</a>。</p></noscript>
 <script>
-  // Only ever forwards to multica.ai, so the page cannot be used as an open redirect.
-  var target = new URLSearchParams(location.search).get("url") || "";
-  var ok = false;
-  try { var u = new URL(target); ok = u.protocol === "https:" && u.hostname === "multica.ai"; } catch (e) {}
-  if (!ok) {
-    document.getElementById("title").textContent = "链接不完整";
-    document.getElementById("web").href = "https://multica.ai/";
-  } else {
-    document.getElementById("web").href = target;
-    location.href = "multica://open/issue?url=" + encodeURIComponent(target);
-    // If the app took over, the tab goes to the background and this redirect is harmless.
-    setTimeout(function () { if (!document.hidden) location.replace(target); }, 3000);
+(function () {
+  var FALLBACK_MS = 6000;
+  var title = document.getElementById("title");
+  var web = document.getElementById("web");
+  var hint = document.getElementById("hint");
+
+  // The whole issue link must arrive url-encoded in ?url=. Extra parameters or a fragment mean
+  // the sender forgot to encode it, so part of the link has been cut off.
+  var params = new URLSearchParams(location.search);
+  var raw = params.get("url") || "";
+  var extra = Array.from(params.keys()).some(function (key) { return key !== "url"; }) || location.hash.length > 1;
+
+  // Only multica.ai issue and chat pages are forwarded, so this page cannot serve as an open redirect.
+  var target = null;
+  var kind = null;
+  try {
+    var u = new URL(raw);
+    var host = u.hostname === "www.multica.ai" ? "multica.ai" : u.hostname;
+    var parts = u.pathname.split("/").filter(Boolean);
+    var clean = (u.protocol === "https:" || u.protocol === "http:") && host === "multica.ai" &&
+      !u.port && !u.username && !u.password;
+    if (clean && !extra) {
+      u.protocol = "https:";
+      u.hostname = "multica.ai";
+      target = u.href;
+      if (parts.length === 3 && parts[1] === "issues") kind = "issue";
+      else if (parts.length >= 2 && parts[1] === "chat") kind = "chat";
+    }
+  } catch (e) {}
+
+  if (!target) {
+    title.textContent = "链接不完整";
+    document.getElementById("manual").innerHTML = '<a href="https://multica.ai/">打开 Multica 网页版</a>';
+    hint.textContent = "请回到消息里重新点一次链接，或让发送方检查链接。";
+    return;
   }
+  web.href = target;
+  if (!kind) {
+    // Not something the app can open; go straight to the web version.
+    location.replace(target);
+    return;
+  }
+
+  // Leaving the page (the app took focus, or the browser is asking for permission) means the
+  // hand-off is under way, so the automatic web fallback is called off.
+  var left = false;
+  var timer = null;
+  function leave() {
+    left = true;
+    if (timer) clearTimeout(timer);
+    title.textContent = "已交给 Multica App";
+    hint.textContent = "App 没有打开的话，点上面的链接用网页版。";
+  }
+  window.addEventListener("blur", leave);
+  window.addEventListener("pagehide", leave);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) leave(); });
+
+  // Arm the fallback before navigating: some in-app browsers throw on an unknown scheme.
+  timer = setTimeout(function () { if (!left) location.replace(target); }, FALLBACK_MS);
+  try {
+    location.href = "multica://open/" + kind + "?url=" + encodeURIComponent(target);
+  } catch (e) {
+    clearTimeout(timer);
+    location.replace(target);
+  }
+})();
 </script>
 </body>
 </html>
