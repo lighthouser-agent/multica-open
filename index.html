@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>正在打开 Multica</title>
+<style>
+  body { font: 16px/1.6 -apple-system, "PingFang SC", sans-serif; margin: 18vh auto; max-width: 28em; padding: 0 1.5em; color: #1f2329; }
+  a { color: #3370ff; }
+  .hint { color: #646a73; font-size: 14px; }
+</style>
+</head>
+<body>
+<h3 id="title">正在打开 Multica App…</h3>
+<p>没有反应？<a id="web" href="#">改用网页版打开</a></p>
+<p class="hint">没装 Multica App 的话，3 秒后会自动转到网页版。</p>
+<script>
+  // Only ever forwards to multica.ai, so the page cannot be used as an open redirect.
+  var target = new URLSearchParams(location.search).get("url") || "";
+  var ok = false;
+  try { var u = new URL(target); ok = u.protocol === "https:" && u.hostname === "multica.ai"; } catch (e) {}
+  if (!ok) {
+    document.getElementById("title").textContent = "链接不完整";
+    document.getElementById("web").href = "https://multica.ai/";
+  } else {
+    document.getElementById("web").href = target;
+    location.href = "multica://open/issue?url=" + encodeURIComponent(target);
+    // If the app took over, the tab goes to the background and this redirect is harmless.
+    setTimeout(function () { if (!document.hidden) location.replace(target); }, 3000);
+  }
+</script>
+</body>
+</html>
