@@ -13,9 +13,9 @@
 </head>
 <body>
 <h3 id="title">正在打开 Multica App…</h3>
-<p id="manual">没有反应？<a id="web" href="https://multica.ai/">改用网页版打开</a></p>
+<p id="manual">没有反应？<a id="web" href="https://multica.icsuperman.com/lighthouser">用网页版打开</a></p>
 <p id="hint" class="hint">没装 Multica App 的话，稍后会自动转到网页版。</p>
-<noscript><p>这个页面需要 JavaScript。请直接打开 <a href="https://multica.ai/">multica.ai</a>。</p></noscript>
+<noscript><p>这个页面需要 JavaScript。请直接打开 <a href="https://multica.icsuperman.com/lighthouser">Multica 网页版</a>。</p></noscript>
 <script>
 (function () {
   var FALLBACK_MS = 6000;
@@ -29,18 +29,19 @@
   var raw = params.get("url") || "";
   var extra = Array.from(params.keys()).some(function (key) { return key !== "url"; }) || location.hash.length > 1;
 
-  // Only multica.ai issue and chat pages are forwarded, so this page cannot serve as an open redirect.
+  // Keep each issue on its original host. Ticket numbers can differ across workspaces.
   var target = null;
   var kind = null;
   try {
     var u = new URL(raw);
     var host = u.hostname === "www.multica.ai" ? "multica.ai" : u.hostname;
     var parts = u.pathname.split("/").filter(Boolean);
-    var clean = (u.protocol === "https:" || u.protocol === "http:") && host === "multica.ai" &&
+    var allowed = host === "multica.icsuperman.com" || host === "multica.ai";
+    var clean = (u.protocol === "https:" || u.protocol === "http:") && allowed &&
       !u.port && !u.username && !u.password;
     if (clean && !extra) {
       u.protocol = "https:";
-      u.hostname = "multica.ai";
+      u.hostname = host;
       target = u.href;
       if (parts.length === 3 && parts[1] === "issues") kind = "issue";
       else if (parts.length >= 2 && parts[1] === "chat") kind = "chat";
@@ -49,7 +50,8 @@
 
   if (!target) {
     title.textContent = "链接不完整";
-    document.getElementById("manual").innerHTML = '<a href="https://multica.ai/">打开 Multica 网页版</a>';
+    web.textContent = "打开 Multica 网页版";
+    document.getElementById("manual").replaceChildren(web);
     hint.textContent = "请回到消息里重新点一次链接，或让发送方检查链接。";
     return;
   }
